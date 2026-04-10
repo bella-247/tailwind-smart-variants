@@ -1,46 +1,77 @@
-# tailwind-smart-variants
+# tailwind-smart-variants 🎨
 
-A utility for writing clean, responsive, theme-aware, and conditional Tailwind CSS classes with ease.
+> Write complex Tailwind classes like structured objects — not string soup.
 
----
+[![npm version](https://img.shields.io/npm/v/tailwind-smart-variants)](https://www.npmjs.com/package/tailwind-smart-variants)
+[![license](https://img.shields.io/npm/l/tailwind-smart-variants)](./LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-ready-blue)](https://www.typescriptlang.org/)
 
-## 🚀 Overview
-
-**tailwind-smart-variants** simplifies how developers manage Tailwind CSS classes by providing:
-
-* **Conditional class management** – apply classes based on runtime conditions.
-* **Responsive breakpoints** – cleanly define classes for `sm`, `md`, `lg`, `xl`, `2xl`.
-* **Theme-aware styling** – easily handle dark or light mode classes.
-* **Pseudo-classes support** – `hover`, `focus`, `active`, etc.
-* **TypeScript support** – fully typed for better developer experience.
-
-Instead of writing long and messy class strings, you define classes structurally, improving readability and maintainability.
+**tailwind-smart-variants** (`twSmart`) is a tiny, zero-config utility that replaces messy Tailwind class strings with clean, readable objects — supporting responsive breakpoints, pseudo-classes, dark/light mode, conditional logic, and automatic conflict resolution out of the box.
 
 ---
 
-## 🔥 Problems It Solves
+## Table of Contents
 
-Developers often struggle with:
+- [The Problem](#-the-problem)
+- [Quick Start](#-quick-start)
+- [Core Features](#-core-features)
+  - [Conditional Classes](#1-conditional-classes)
+  - [Responsive Breakpoints](#2-responsive-breakpoints)
+  - [Pseudo-classes](#3-pseudo-classes)
+  - [Dark / Light Mode](#4-dark--light-mode)
+  - [Nested Responsive + Pseudo-classes](#5-nested-responsive--pseudo-classes)
+  - [Conflict Resolution](#6-automatic-conflict-resolution)
+- [API Reference](#-api-reference)
+- [TypeScript Support](#-typescript-support)
+- [vs. Alternatives](#-vs-alternatives)
+- [Roadmap](#-roadmap)
+- [Contributing](#-contributing)
+- [License](#-license)
 
-* **Messy class strings**
+---
 
-```jsx
-<div className={`px-4 py-2 rounded font-medium ${
-  isActive ? 'bg-green-500' : 'bg-gray-300'
-} sm:text-sm lg:text-lg dark:text-white hover:bg-blue-500`}></div>
+## 😩 The Problem
+
+Tailwind CSS is powerful, but as UI complexity grows, class strings become an unreadable mess of template literals and nested ternaries:
+
+```tsx
+// ❌ Hard to read, harder to maintain
+<div
+  className={`px-4 py-2 rounded font-medium
+    ${isActive ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-700'}
+    hover:bg-blue-500 focus:ring-2 focus:ring-blue-300
+    sm:text-sm sm:hover:bg-blue-600
+    dark:text-white dark:hover:bg-blue-700`}
+>
+  Button
+</div>
 ```
 
-* **Hard-to-read responsive and conditional classes**
-  Combining breakpoints, pseudo-classes, theme logic, and dynamic conditions is error-prone.
+**tailwind-smart-variants** solves this by letting you describe your styles as a structured object:
 
-* **Duplicated or conflicting classes**
-  Maintaining classes across multiple components or conditions leads to bugs and time wasted.
+```tsx
+// ✅ Clean, labeled, and easy to scan
+import { twSmart } from 'tailwind-smart-variants';
 
-**tailwind-smart-variants** solves these issues by allowing developers to define classes in an organized object instead of long strings.
+<div
+  className={twSmart({
+    base: 'px-4 py-2 rounded font-medium',
+    condition: isActive ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-700',
+    hover: 'bg-blue-500',
+    focus: 'ring-2 ring-blue-300',
+    sm: { base: 'text-sm', hover: 'bg-blue-600' },
+    dark: 'text-white',
+  })}
+>
+  Button
+</div>
+```
 
 ---
 
-## 💡 Installation
+## ⚡ Quick Start
+
+### Install
 
 ```bash
 npm install tailwind-smart-variants
@@ -48,139 +79,217 @@ npm install tailwind-smart-variants
 yarn add tailwind-smart-variants
 ```
 
----
+### Minimal Example
 
-## ⚙️ Usage
-
-### Basic Example
-
-```jsx
+```tsx
 import { twSmart } from 'tailwind-smart-variants';
 
-<div className={twSmart({
-  base: 'px-4 py-2 rounded font-medium',
-  hover: 'bg-blue-500 text-white',
-  dark: 'text-white hover:bg-blue-700'
-})}>
-  Click Me
-</div>
+function Badge({ active }: { active: boolean }) {
+  return (
+    <span
+      className={twSmart({
+        base: 'px-3 py-1 rounded-full text-sm font-medium',
+        condition: active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600',
+        hover: 'opacity-80',
+      })}
+    >
+      {active ? 'Active' : 'Inactive'}
+    </span>
+  );
+}
 ```
 
-* `base`: default classes applied always.
-* `hover`: pseudo-class styling.
-* `dark`: classes applied in dark mode.
+That's it — no configuration, no providers, no wrappers.
 
-### Conditional Classes
+---
 
-```jsx
-<div className={twSmart({
+## 🔥 Core Features
+
+### 1. Conditional Classes
+
+Use the `condition` key to apply classes based on runtime values. No more inline ternaries polluting your JSX.
+
+```tsx
+twSmart({
   base: 'px-4 py-2 rounded',
-  condition: isActive ? 'bg-green-500' : 'bg-gray-300'
-})}>
-  Conditional Button
-</div>
+  condition: isLoading ? 'opacity-50 cursor-wait' : 'opacity-100 cursor-pointer',
+})
 ```
 
-* `condition`: dynamically applied classes based on runtime variables.
+### 2. Responsive Breakpoints
 
-### Responsive Classes
+Stop repeating breakpoint prefixes. Group all classes for a breakpoint together.
 
-```jsx
-<div className={twSmart({
+```tsx
+// ❌ Before
+'text-sm sm:text-base md:text-lg lg:text-xl'
+
+// ✅ After
+twSmart({
+  base: 'text-sm',
+  sm: 'text-base',
+  md: 'text-lg',
+  lg: 'text-xl',
+})
+```
+
+Supports all standard Tailwind breakpoints: `sm` · `md` · `lg` · `xl` · `2xl`.
+
+### 3. Pseudo-classes
+
+Apply pseudo-class variants cleanly without string concatenation.
+
+```tsx
+twSmart({
+  base: 'border border-gray-300 rounded px-4 py-2',
+  hover: 'border-blue-500 bg-blue-50',
+  focus: 'ring-2 ring-blue-400 outline-none',
+  active: 'scale-95',
+  disabled: 'opacity-50 cursor-not-allowed',
+})
+```
+
+Supported: `hover` · `focus` · `active` · `disabled` · `visited` · `focus-visible`.
+
+### 4. Dark / Light Mode
+
+```tsx
+twSmart({
   base: 'px-4 py-2 rounded',
-  sm: 'text-sm',
-  md: 'text-md',
-  lg: 'text-lg'
-})}>
-  Responsive Button
-</div>
+  dark: 'bg-gray-900 text-white',
+  light: 'bg-white text-gray-900',
+})
+// → "px-4 py-2 rounded dark:bg-gray-900 dark:text-white light:bg-white light:text-gray-900"
 ```
 
-Supports all Tailwind breakpoints: `sm`, `md`, `lg`, `xl`, `2xl`.
+> **Note:** `dark:` is a built-in Tailwind CSS variant. `light:` requires a custom variant in your Tailwind config (e.g. via a plugin or the `addVariant` API).
 
-### Pseudo-classes + Theme + Condition
+### 5. Nested Responsive + Pseudo-classes
 
-```jsx
-<div className={twSmart({
-  base: 'px-4 py-2 rounded font-medium',
-  hover: 'bg-blue-500 text-white',
-  focus: 'ring-2 ring-blue-300',
-  dark: 'text-white hover:bg-blue-700',
-  sm: { base: 'text-sm', hover: 'bg-blue-600' },
-  condition: isActive ? 'bg-green-500' : 'bg-gray-300'
-})}>
-  Full Featured Button
-</div>
+Nest pseudo-classes inside breakpoints — `twSmart` automatically composes the correct prefixes.
+
+```tsx
+twSmart({
+  base: 'p-4 text-sm',
+  md: {
+    base: 'p-8 text-base',
+    hover: 'bg-blue-500 text-white', // → md:hover:bg-blue-500 md:hover:text-white
+    focus: 'ring-2',                  // → md:focus:ring-2
+  },
+  dark: {
+    base: 'bg-gray-900',
+    sm: { hover: 'bg-gray-700' },     // → dark:sm:hover:bg-gray-700
+  },
+})
 ```
 
-Combines pseudo-classes, responsive breakpoints, dark mode, and dynamic conditions.
+This composes **any depth** of breakpoint → pseudo-class nesting automatically.
 
----
+### 6. Automatic Conflict Resolution
 
-## 🛠 Features
+`twSmart` passes all generated classes through [`tailwind-merge`](https://github.com/dcastil/tailwind-merge), so conflicting utilities (e.g. two `bg-*` classes) are resolved without any extra work.
 
-* ✅ Conditional classes
-* ✅ Responsive breakpoints support
-* ✅ Theme-aware (dark / light) support
-* ✅ Pseudo-classes (`hover`, `focus`, `active`) support
-* ✅ TypeScript ready
-* ✅ Lightweight and dependency-free
-* ✅ Works in React, Next.js, or plain HTML projects
-
----
-
-## 📁 Recommended Project Structure
-
-```
-tailwind-smart-variants/
-├─ src/
-│  ├─ index.ts          # Main twSmart export
-│  └─ utils.ts          # Helper functions
-├─ test/
-│  └─ twSmart.test.ts   # Unit tests
-├─ package.json
-├─ tsconfig.json
-├─ README.md
-└─ LICENSE
+```tsx
+twSmart({
+  base: 'px-4 px-2',   // conflict: two padding-x values
+  condition: 'px-3',   // condition classes are appended last, so px-3 wins
+})
+// → "px-3"   (tailwind-merge resolves automatically)
 ```
 
 ---
 
-## 🔧 Requirements to Build
+## 📖 API Reference
 
-* Node.js >= 18
-* npm or yarn
-* TypeScript (optional, recommended)
+### `twSmart(obj: TwSmartObject): string`
 
-**Dev dependencies:**
+Accepts a single configuration object and returns a merged class string.
 
-* jest or vitest (unit testing)
-* eslint + prettier (code quality)
-* tsup or rollup (bundling)
-* tailwindcss (for testing integration)
+#### `TwSmartObject` Keys
+
+| Key | Type | Description |
+|---|---|---|
+| `base` | `string` | Classes always applied (no prefix). At the root level added directly; inside a breakpoint block they are prefixed with that breakpoint. |
+| `condition` | `string` | Classes applied as-is. Intended for conditional expressions: `condition: isActive ? 'bg-green-500' : 'bg-gray-300'`. |
+| `hover` | `string \| TwSmartObject` | Prefixed with `hover:`. |
+| `focus` | `string \| TwSmartObject` | Prefixed with `focus:`. |
+| `active` | `string \| TwSmartObject` | Prefixed with `active:`. |
+| `disabled` | `string \| TwSmartObject` | Prefixed with `disabled:`. |
+| `visited` | `string \| TwSmartObject` | Prefixed with `visited:`. |
+| `focus-visible` | `string \| TwSmartObject` | Prefixed with `focus-visible:`. |
+| `sm` · `md` · `lg` · `xl` · `2xl` | `string \| TwSmartObject` | Prefixed with the corresponding breakpoint. A nested object composes further (e.g. `sm: { hover: '...' }` → `sm:hover:...`). |
+| `dark` | `string \| TwSmartObject` | Prefixed with `dark:`. |
+| `light` | `string \| TwSmartObject` | Prefixed with `light:`. |
+
+#### Output
+
+The function returns a **deduplicated, conflict-resolved** class string produced by `tailwind-merge`.
 
 ---
 
-## 📝 Next Steps
+## 🟦 TypeScript Support
 
-1. Define API design for `twSmart`.
-2. Implement core logic (base, conditional, responsive, theme, pseudo-classes).
-3. Add TypeScript types for IntelliSense.
-4. Write unit tests to ensure correctness.
-5. Bundle and publish to npm.
-6. Provide example projects for React and Next.js integration.
+`twSmart` is written in TypeScript and ships with full type definitions. The `TwSmartObject` type is exported for use in your own helpers:
+
+```ts
+import { twSmart, TwSmartObject } from 'tailwind-smart-variants';
+
+function buttonClasses(variant: TwSmartObject): string {
+  return twSmart({ base: 'px-4 py-2 rounded', ...variant });
+}
+```
+
+You get IntelliSense for all known keys (`base`, `hover`, `sm`, `dark`, …) while still allowing arbitrary string keys for custom variants.
 
 ---
 
-## 💡 Tips for Developers
+## ⚖️ vs. Alternatives
 
-* Keep `base` classes minimal and let `twSmart` handle variants.
-* Use `condition` for dynamic runtime classes instead of inline ternaries.
-* Combine responsive and pseudo-classes in nested objects for readability.
-* Fully compatible with Tailwind's JIT mode.
+| Feature | Raw strings | `clsx` / `cn` | CVA | **twSmart** |
+|---|:---:|:---:|:---:|:---:|
+| Readable object API | ❌ | ✅ | ✅ | ✅ |
+| Inline condition support | ❌ | ✅ | ✅ | ✅ |
+| Grouped breakpoint nesting | ❌ | ❌ | ❌ | ✅ |
+| Pseudo-class grouping | ❌ | ❌ | ❌ | ✅ |
+| Dark / light mode grouping | ❌ | ❌ | ❌ | ✅ |
+| Automatic conflict resolution | ❌ | ❌ | ❌ | ✅ |
+| Zero config / no setup | ✅ | ✅ | ❌ | ✅ |
+| Variant schemas | ❌ | ❌ | ✅ | ❌ |
+
+**When to use `twSmart`** — one-off complex components (hero sections, nav bars, modals) where you need deep responsive + conditional logic without the overhead of a full variant schema.
+
+**When to use CVA** — Design System components where all variants are defined upfront and reused everywhere.
+
+**When to use `clsx` / `cn`** — simple conditional toggling of a few classes; `twSmart` is overkill.
+
+---
+
+## 🗺 Roadmap
+
+Tracked in [`todo.md`](./todo.md). Highlights:
+
+- **Debug mode** — optional verbose output showing which key produced each class
+- **Performance pass** — precompute static class maps, benchmark vs plain strings
+- **Custom breakpoints** — pass a breakpoint map to support Tailwind config extensions
+- **Tailwind IntelliSense** — generate types from Tailwind config for full autocomplete
+- **SSR / JIT compatibility** — ensure all classes are statically analysable
+
+---
+
+## 🤝 Contributing
+
+Contributions, bug reports, and feature requests are welcome!
+
+1. Fork the repo and create a feature branch.
+2. Install dependencies: `npm install`
+3. Run tests: `npm test`
+4. Build: `npm run build`
+5. Open a pull request with a clear description of your change.
+
+Please keep PRs focused and include tests for any new behaviour.
 
 ---
 
 ## 📜 License
 
-MIT License © 2025 Abel Mekonnen
+MIT © [Abel Mekonnen](https://github.com/bella-247)
